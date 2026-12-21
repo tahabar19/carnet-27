@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Carnet</title>
+<link rel="stylesheet" href="style.css?v=e27fc08c">
+<style>
+body:not(.ouvert) .barre, body:not(.ouvert) #direct { display: none }
+#connexion { max-width: 340px; margin: 18vh auto 0; display: grid; gap: 12px } #connexion[hidden] { display: none }
+#connexion input { font: inherit; font-size: 17px; padding: 11px 12px; border: 1px solid var(--ligne); border-radius: 8px; width: 100% }
+</style>
+</head>
+<body>
+<header class="barre"><a href="#/" class="logo"><b>Carnet</b></a><nav><a href="#/">Tableau de bord</a></nav><div class="profil"><button class="lien" id="sortir">se déconnecter</button></div></header>
+<div id="direct" role="status" aria-live="polite"></div>
+<main id="vue"><form id="connexion" class="carte" hidden><label for="code"><b>Code d'accès</b></label>
+<input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+<button class="btn principal">Entrer</button><div id="message" class="meta" role="status"></div></form></main>
+<script src="config.js?v=0a5c5963"></script>
+<script>window.FICHIERS = ['donnees.js?v=0135fb89', 'donnees-blancs.js?v=14dfde47', 'notions.js?v=8d67bc8c', 'commun.js?v=7fe72063', 'admin.js?v=cccfce4c'];</script>
+<script src="acces.js?v=60d8ee16"></script>
+</body>
+</html>

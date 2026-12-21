@@ -9,8 +9,9 @@
         headers: { apikey: cle, Authorization: "Bearer " + cle, "Content-Type": "application/json" }, body: JSON.stringify({ code, action, corps }) });
     } catch { throw new Error("pas de connexion Internet"); }
     const j = await r.json().catch(() => null);
+    if (j && j.refuse) throw Object.assign(new Error("code refusé"), { refuse: true });
+    if (j && j.bloque) throw new Error("trop de codes faux, réessaie dans 15 minutes");
     if (r.ok) return j;
-    if (j && j.message === "code refuse") throw Object.assign(new Error("code refusé"), { refuse: true });
     throw new Error((j && j.message) || "HTTP " + r.status);
   }
   const sortir = () => { localStorage.removeItem(CLE); localStorage.removeItem("carnet-nom"); location.reload(); };

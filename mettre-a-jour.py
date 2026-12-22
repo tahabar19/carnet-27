@@ -3,6 +3,7 @@
 import hashlib, pathlib, shutil
 ICI = pathlib.Path(__file__).resolve().parent; SOURCE = ICI.parent / "qcm-medecine"
 FICHIERS = ["donnees.js", "donnees-blancs.js", "notions.js", "commun.js", "admin.js"]
+PROPRES = ["telephone.js"]  # propres à ce projet, après admin.js
 for f in [*FICHIERS, "style.css"]: shutil.copy(SOURCE / f, ICI / f)
 v = lambda f: f"{f}?v={hashlib.md5((ICI / f).read_bytes()).hexdigest()[:8]}"
 (ICI / "index.html").write_text(f"""<!DOCTYPE html>
@@ -13,6 +14,13 @@ v = lambda f: f"{f}?v={hashlib.md5((ICI / f).read_bytes()).hexdigest()[:8]}"
 <meta name="robots" content="noindex, nofollow">
 <title>Carnet</title>
 <link rel="stylesheet" href="{v('style.css')}">
+<link rel="stylesheet" href="{v('telephone.css')}">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="theme-color" content="#ffffff">
 <style>
 body:not(.ouvert) .barre, body:not(.ouvert) #direct {{ display: none }}
 #connexion {{ max-width: 340px; margin: 18vh auto 0; display: grid; gap: 12px }} #connexion[hidden] {{ display: none }}
@@ -26,7 +34,7 @@ body:not(.ouvert) .barre, body:not(.ouvert) #direct {{ display: none }}
 <input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
 <button class="btn principal">Entrer</button><div id="message" class="meta" role="status"></div></form></main>
 <script src="{v('config.js')}"></script>
-<script>window.FICHIERS = {[v(f) for f in FICHIERS]};</script>
+<script>window.FICHIERS = {[v(f) for f in FICHIERS + PROPRES]};</script>
 <script src="{v('acces.js')}"></script>
 </body>
 </html>

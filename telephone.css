@@ -1,0 +1,35 @@
+/* Version téléphone de la page admin (le PC garde style.css seul). */
+body.ouvert { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+.barre nav { display: none; }
+#direct { margin-top: 10px; padding: 0 12px; } .direct { padding: 10px 12px; gap: 10px; } .direct .btn { padding: 6px 10px; }
+main { padding: 12px 12px 30px; }
+h1 { font-size: 1.35em; margin: 6px 0 4px; } h2 { font-size: 1.15em; margin-top: 22px; }
+.panneau > h2:first-child { margin-top: 6px; }
+.kpis { grid-template-columns: 1fr 1fr; gap: 8px; } .kpis .carte { padding: 10px 12px; } .kpis .note { font-size: 1.2em; }
+.onglets-tel { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--carte); border-top: 1px solid var(--ligne); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+body:not(.ouvert) .onglets-tel { display: none; }
+.onglets-tel button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 54px; justify-content: center;
+  border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--doux); border-radius: 10px; cursor: pointer; }
+.onglets-tel button[aria-current="page"] { color: var(--vert); background: var(--fond); }
+.onglets-tel button:focus-visible, .puces-tel button:focus-visible { outline: 2px solid var(--vert); outline-offset: 1px; }
+/* Tests */
+.puces-tel { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; background: var(--fond); }
+.puces-tel button { font: inherit; font-size: 14px; padding: 7px 12px; min-height: 38px; border-radius: 999px; border: 1px solid var(--ligne); background: var(--carte); cursor: pointer; }
+.puces-tel button[aria-selected="true"] { background: var(--vert); border-color: var(--vert); color: #fff; }
+.puces-tel .retires { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--doux); width: 100%; }
+#acces > h2, #acces > .sous { display: none; }
+#acces .chapitres { display: block; } #acces .carte.acces { display: none; padding: 12px; }
+#acces[data-rub="0"] .acces:nth-child(1), #acces[data-rub="1"] .acces:nth-child(2), #acces[data-rub="2"] .acces:nth-child(3), #acces[data-rub="3"] .acces:nth-child(4),
+#acces[data-rub="4"] .acces:nth-child(5), #acces[data-rub="5"] .acces:nth-child(6), #acces[data-rub="6"] .acces:nth-child(7) { display: block; }
+#acces.sans-retires .ligne-acces.retire, #acces.sans-retires .ligne-acces.retire + .ligne-corr { display: none; }
+.ligne-acces { gap: 8px; } .ligne-acces .nom .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.ligne-acces .pastille { font-size: 11px; } .ligne-corr { padding-left: 0; } .ligne-corr .btn { flex: 1 1 auto; }
+/* Copies */
+table.cartes-tel, .cartes-tel tbody { display: block; } .cartes-tel thead { display: none; }
+.cartes-tel tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; }
+.cartes-tel td { display: block; padding: 0; border: 0; white-space: normal; }
+.cartes-tel td::before { content: attr(data-col); display: block; font-size: 11px; color: var(--doux); }
+.cartes-tel td[data-col="Épreuve"], .cartes-tel td[data-col="Par matière"], .cartes-tel td[data-col=""] { grid-column: 1 / -1; }
+.cartes-tel td[data-col=""]::before, .cartes-tel td[data-col="Par matière"]:empty { display: none; }
+.scroll:has(> .cartes-tel) { overflow: visible; }

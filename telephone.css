@@ -1,35 +1,31 @@
 /* Version téléphone de la page admin (le PC garde style.css seul). */
-body.ouvert { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-.barre nav { display: none; }
-#direct { margin-top: 10px; padding: 0 12px; } .direct { padding: 10px 12px; gap: 10px; } .direct .btn { padding: 6px 10px; }
-main { padding: 12px 12px 30px; }
-h1 { font-size: 1.35em; margin: 6px 0 4px; } h2 { font-size: 1.15em; margin-top: 22px; }
-.panneau > h2:first-child { margin-top: 6px; }
-.kpis { grid-template-columns: 1fr 1fr; gap: 8px; } .kpis .carte { padding: 10px 12px; } .kpis .note { font-size: 1.2em; }
-.onglets-tel { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr);
-  background: var(--carte); border-top: 1px solid var(--ligne); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+body.ouvert { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+.barre nav { display: none; } .barre { padding: 8px 14px; }
+#direct { margin-top: 8px; padding: 0 12px; } .direct { padding: 9px 12px; gap: 10px; font-size: 14px; } .direct .btn { padding: 6px 10px; font-size: 13px; }
+main { padding: 8px 12px 24px; } h1 { font-size: 1.3em; } h2 { font-size: 1.05em; margin: 18px 0 8px; }
+.onglets-tel { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--carte); border-top: 1px solid var(--ligne); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
 body:not(.ouvert) .onglets-tel { display: none; }
-.onglets-tel button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 54px; justify-content: center;
+.onglets-tel button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
   border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--doux); border-radius: 10px; cursor: pointer; }
 .onglets-tel button[aria-current="page"] { color: var(--vert); background: var(--fond); }
-.onglets-tel button:focus-visible, .puces-tel button:focus-visible { outline: 2px solid var(--vert); outline-offset: 1px; }
-/* Tests */
-.puces-tel { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; background: var(--fond); }
-.puces-tel button { font: inherit; font-size: 14px; padding: 7px 12px; min-height: 38px; border-radius: 999px; border: 1px solid var(--ligne); background: var(--carte); cursor: pointer; }
+.onglets-tel button:focus-visible, .puces-tel button:focus-visible, .test-tel select:focus-visible { outline: 2px solid var(--vert); outline-offset: 1px; }
+/* chiffres et listes */
+.chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.chiffre { background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; padding: 8px 12px; } .chiffre b { font-size: 1.25em; }
+.liste-tel { background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; overflow: hidden; }
+.ligne-tel, .test-tel { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--ligne); color: inherit; text-decoration: none; min-width: 0; }
+.liste-tel > :first-child { border-top: 0; } .ligne-tel > div, .test-tel .nom { flex: 1; min-width: 0; }
+.ligne-tel .meta, .test-tel .meta { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-tel { font-weight: 700; font-size: 1.1em; white-space: nowrap; } .ko-txt { color: var(--rouge); }
+.btn.plein { width: 100%; margin-top: 8px; }
+/* tests */
+.puces-tel { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; } .puces-tel::-webkit-scrollbar { display: none; }
+.puces-tel button { flex: none; font: inherit; font-size: 14px; padding: 6px 12px; min-height: 36px; border-radius: 999px; border: 1px solid var(--ligne); background: var(--carte); cursor: pointer; }
 .puces-tel button[aria-selected="true"] { background: var(--vert); border-color: var(--vert); color: #fff; }
-.puces-tel .retires { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--doux); width: 100%; }
-#acces > h2, #acces > .sous { display: none; }
-#acces .chapitres { display: block; } #acces .carte.acces { display: none; padding: 12px; }
-#acces[data-rub="0"] .acces:nth-child(1), #acces[data-rub="1"] .acces:nth-child(2), #acces[data-rub="2"] .acces:nth-child(3), #acces[data-rub="3"] .acces:nth-child(4),
-#acces[data-rub="4"] .acces:nth-child(5), #acces[data-rub="5"] .acces:nth-child(6), #acces[data-rub="6"] .acces:nth-child(7) { display: block; }
-#acces.sans-retires .ligne-acces.retire, #acces.sans-retires .ligne-acces.retire + .ligne-corr { display: none; }
-.ligne-acces { gap: 8px; } .ligne-acces .nom .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-.ligne-acces .pastille { font-size: 11px; } .ligne-corr { padding-left: 0; } .ligne-corr .btn { flex: 1 1 auto; }
-/* Copies */
-table.cartes-tel, .cartes-tel tbody { display: block; } .cartes-tel thead { display: none; }
-.cartes-tel tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; }
-.cartes-tel td { display: block; padding: 0; border: 0; white-space: normal; }
-.cartes-tel td::before { content: attr(data-col); display: block; font-size: 11px; color: var(--doux); }
-.cartes-tel td[data-col="Épreuve"], .cartes-tel td[data-col="Par matière"], .cartes-tel td[data-col=""] { grid-column: 1 / -1; }
-.cartes-tel td[data-col=""]::before, .cartes-tel td[data-col="Par matière"]:empty { display: none; }
-.scroll:has(> .cartes-tel) { overflow: visible; }
+.tete-tel { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 2px 2px 6px; font-size: 14px; }
+.test-tel { padding: 7px 10px; } .test-tel .oeil { width: 40px; height: 40px; } .test-tel.ouvert .oeil { color: var(--vert); border-color: var(--vert); }
+.test-tel.grise .nom b, .test-tel.retire .nom { color: var(--doux); } .test-tel.retire .nom b { text-decoration: line-through; }
+.note-mini { font-size: 12px; font-weight: 700; color: var(--vert); }
+.test-tel select { font: inherit; font-size: 13px; max-width: 42%; padding: 6px 4px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--carte); }
+#voirRetires { margin-top: 10px; font-size: 14px; } #statutAcces { min-height: 1.2em; }

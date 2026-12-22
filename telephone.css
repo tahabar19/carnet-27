@@ -1,31 +1,108 @@
-/* Version téléphone de la page admin (le PC garde style.css seul). */
-body.ouvert { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-.barre nav { display: none; } .barre { padding: 8px 14px; }
-#direct { margin-top: 8px; padding: 0 12px; } .direct { padding: 9px 12px; gap: 10px; font-size: 14px; } .direct .btn { padding: 6px 10px; font-size: 13px; }
-main { padding: 8px 12px 24px; } h1 { font-size: 1.3em; } h2 { font-size: 1.05em; margin: 18px 0 8px; }
-.onglets-tel { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr);
-  background: var(--carte); border-top: 1px solid var(--ligne); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
-body:not(.ouvert) .onglets-tel { display: none; }
-.onglets-tel button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
-  border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--doux); border-radius: 10px; cursor: pointer; }
-.onglets-tel button[aria-current="page"] { color: var(--vert); background: var(--fond); }
-.onglets-tel button:focus-visible, .puces-tel button:focus-visible, .test-tel select:focus-visible { outline: 2px solid var(--vert); outline-offset: 1px; }
-/* chiffres et listes */
-.chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
-.chiffre { background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; padding: 8px 12px; } .chiffre b { font-size: 1.25em; }
-.liste-tel { background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; overflow: hidden; }
-.ligne-tel, .test-tel { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--ligne); color: inherit; text-decoration: none; min-width: 0; }
-.liste-tel > :first-child { border-top: 0; } .ligne-tel > div, .test-tel .nom { flex: 1; min-width: 0; }
-.ligne-tel .meta, .test-tel .meta { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.note-tel { font-weight: 700; font-size: 1.1em; white-space: nowrap; } .ko-txt { color: var(--rouge); }
-.btn.plein { width: 100%; margin-top: 8px; }
-/* tests */
-.puces-tel { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; } .puces-tel::-webkit-scrollbar { display: none; }
-.puces-tel button { flex: none; font: inherit; font-size: 14px; padding: 6px 12px; min-height: 36px; border-radius: 999px; border: 1px solid var(--ligne); background: var(--carte); cursor: pointer; }
+/* Version téléphone de la page admin. Tout est sous html.tel, posé par telephone.js sur un petit écran seulement :
+   sur un grand écran, la page est exactement celle du PC. */
+html.tel body.ouvert { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+html.tel .barre nav { display: none; }
+html.tel .barre { padding: 8px 14px; position: sticky; top: 0; z-index: 15; }
+html.tel #direct { margin-top: 8px; padding: 0 12px; }
+html.tel .direct { padding: 10px 12px; gap: 10px; font-size: 14px; }
+html.tel .direct .btn { padding: 6px 10px; font-size: 13px; }
+html.tel main { padding: 6px 12px 24px; }
+html.tel h1 { font-size: 1.25em; margin: 10px 0 2px; }
+html.tel h2 { font-size: 1.05em; margin: 20px 0 8px; }
+html.tel .sous { font-size: 14px; }
+html.tel .meta { font-size: 13px; }
+html.tel .ok-txt { color: var(--vert); } html.tel .ko-txt { color: var(--rouge); }
+
+/* barre d'onglets en bas */
+.onglets-tel { display: none; }
+html.tel body.ouvert .onglets-tel { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--carte); border-top: 1px solid var(--ligne); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 12px rgb(0 0 0 / .04); }
+.onglets-tel button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px;
+  border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--doux); border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.onglets-tel button[aria-current="page"] { color: var(--vert); background: var(--vert-clair); }
+html.tel button:focus-visible, html.tel a:focus-visible, html.tel summary:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; }
+
+/* Suivi : les 9 chiffres en 2 colonnes compactes */
+html.tel .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+html.tel .kpi { padding: 10px 12px; }
+html.tel .kpi .note { font-size: 1.25em; line-height: 1.25; margin: 2px 0; }
+html.tel .kpi .meta { font-size: 12px; line-height: 1.35; }
+html.tel .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.btn.plein { width: 100%; margin-top: 10px; min-height: 44px; }
+
+/* Copies */
+.liste-copies { display: grid; gap: 8px; }
+.copie-tel { background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); overflow: hidden; }
+.copie-tel .corps { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px 6px; color: inherit; text-decoration: none; }
+.copie-tel .nom { flex: 1; min-width: 0; } .copie-tel .nom .meta { margin-top: 2px; }
+.note-tel { font-size: 1.35em; font-weight: 700; white-space: nowrap; text-align: right; } .note-tel span { font-size: .6em; color: var(--doux); font-weight: 600; }
+.copie-tel .pied-copie { display: flex; justify-content: space-between; align-items: center; padding: 0 12px 8px; font-size: 14px; border-top: 1px solid var(--fond); }
+.copie-tel .pied-copie .lien { color: var(--rouge); min-height: 32px; }
+
+/* Accès */
+html.tel .aide { font-size: 13.5px; color: var(--doux); margin: 0 0 10px; line-height: 1.45; }
+.puces-tel { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+.puces-tel::-webkit-scrollbar { display: none; }
+.puces-tel button { flex: none; font: inherit; font-size: 14px; padding: 6px 12px; min-height: 38px; border-radius: 999px; border: 1px solid var(--ligne); background: var(--carte); cursor: pointer; }
+.puces-tel button .nb { display: inline-block; min-width: 1.4em; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: var(--fond); font-size: 12px; font-weight: 700; color: var(--vert); }
 .puces-tel button[aria-selected="true"] { background: var(--vert); border-color: var(--vert); color: #fff; }
-.tete-tel { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 2px 2px 6px; font-size: 14px; }
-.test-tel { padding: 7px 10px; } .test-tel .oeil { width: 40px; height: 40px; } .test-tel.ouvert .oeil { color: var(--vert); border-color: var(--vert); }
-.test-tel.grise .nom b, .test-tel.retire .nom { color: var(--doux); } .test-tel.retire .nom b { text-decoration: line-through; }
-.note-mini { font-size: 12px; font-weight: 700; color: var(--vert); }
-.test-tel select { font: inherit; font-size: 13px; max-width: 42%; padding: 6px 4px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--carte); }
-#voirRetires { margin-top: 10px; font-size: 14px; } #statutAcces { min-height: 1.2em; }
+.puces-tel button[aria-selected="true"] .nb { background: rgb(255 255 255 / .25); color: #fff; }
+.tete-tel { display: flex; flex-direction: column; gap: 2px; margin: 2px 2px 8px; }
+.tous-tel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.tous-tel .btn { padding: 8px 4px; font-size: 13.5px; min-height: 40px; }
+.liste-acces { display: grid; gap: 8px; }
+.test-tel { background: var(--carte); border: 1px solid var(--ligne); border-left: 4px solid var(--doux); border-radius: var(--rayon); padding: 10px 12px; display: grid; gap: 8px; }
+.test-tel.ouvert { border-left-color: var(--vert); } .test-tel.retire { border-left-color: var(--rouge); background: var(--fond); }
+.test-tel .haut { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+.test-tel .nom { min-width: 0; } .test-tel .nom .meta { line-height: 1.35; }
+.test-tel.retire .nom b { color: var(--doux); }
+.test-tel .pastille { flex: none; white-space: nowrap; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--ligne); border-radius: 10px; overflow: hidden; background: var(--fond); }
+.seg button { font: inherit; font-size: 14px; min-height: 40px; padding: 4px 6px; border: 0; border-left: 1px solid var(--ligne); background: none; color: var(--texte); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--bleu); color: #fff; font-weight: 700; cursor: default; }
+.seg button.ouvert[aria-pressed="true"] { background: var(--vert); }
+.seg button.grise[aria-pressed="true"] { background: var(--doux); }
+.seg button.retire[aria-pressed="true"] { background: var(--rouge); }
+.corr-tel { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+.corr-tel .seg button { font-size: 13px; min-height: 36px; }
+html.tel .meta.petit { font-size: 12px; margin-top: -4px; }
+.toast-tel:empty { display: none; }
+html.tel .toast-tel { position: fixed; left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 19; margin: 0;
+  background: var(--texte); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / .18);
+  animation: toast-tel 4s forwards; pointer-events: none; }
+html.tel .toast-tel.ko { background: var(--rouge); animation: none; }
+@keyframes toast-tel { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+/* Niveau : rubriques repliables */
+.rubrique-tel { background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); margin-top: 10px; }
+.rubrique-tel > summary { list-style: none; cursor: pointer; padding: 14px 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 24px; }
+.rubrique-tel > summary::-webkit-details-marker { display: none; }
+.rubrique-tel > summary::after { content: ""; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--doux); border-bottom: 2px solid var(--doux); transform: rotate(45deg); margin-top: -4px; transition: transform .15s; }
+.rubrique-tel[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.rubrique-tel[open] > summary { border-bottom: 1px solid var(--ligne); }
+.rubrique-tel > :not(summary) { margin-left: 12px; margin-right: 12px; }
+.rubrique-tel > :last-child { margin-bottom: 12px; }
+.rubrique-tel > .sous { margin-top: 10px; }
+html.tel .courbes { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+html.tel .courbe { padding: 10px; } html.tel .courbe .note { font-size: 1.15em; }
+/* « À travailler en premier » : une carte par notion */
+html.tel .rubrique-tel .scroll:has(> table > thead th:nth-child(5)) { overflow: visible; }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) thead { display: none; }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid var(--ligne); }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) td { display: block; padding: 0; border: 0; font-size: 13px; color: var(--doux); }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) td:nth-child(1) { font-size: 15px; color: var(--texte); }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) td:nth-child(3) { grid-column: 2; grid-row: 1; text-align: right; color: var(--texte); }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) td:nth-child(2), html.tel .rubrique-tel table:has(thead th:nth-child(5)) td:nth-child(4),
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) td:nth-child(5) { grid-column: 1 / -1; }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) td:nth-child(4)::before { content: "Au concours : "; }
+html.tel .rubrique-tel table:has(thead th:nth-child(5)) td:nth-child(5)::before { content: "À faire : "; }
+/* carte des notions */
+html.tel .filtres { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 10px 0 4px; scrollbar-width: none; }
+html.tel .filtres .btn { flex: none; font-size: 13px; }
+html.tel .chapitres { grid-template-columns: 1fr; }
+html.tel .tab-chap td.jauge { display: none; }
+html.tel .jours { overflow-x: auto; }
+
+/* page d'une copie */
+html.tel .scroll { -webkit-overflow-scrolling: touch; }

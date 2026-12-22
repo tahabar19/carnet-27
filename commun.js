@@ -78,7 +78,7 @@ function texteQ(s) {
   let r = "", tab = [], texte = false;
   const vider = () => { if (!tab.length) return;
     r += `<span class="tdoc-boite"><table class="tdoc">${tab.map((l, k) => `<tr>${l.replace(/^\||\|\s*$/g, "").split("|").map(x => k ? `<td>${ligneQ(x.trim())}</td>` : `<th>${ligneQ(x.trim())}</th>`).join("")}</tr>`).join("")}</table></span>`; tab = []; texte = false; };
-  for (const l of String(s).split("\n")) { if (l.startsWith("|")) tab.push(l); else { vider(); r += (texte ? "\n" : "") + ligneQ(l); texte = true; } }
+  for (const l of String(s).split("\n")) { if (/^\|\s.*\|\s*$/.test(l)) tab.push(l); else { vider(); r += (texte ? "\n" : "") + ligneQ(l); texte = true; } }
   vider(); return r;
 }
 const figureQ = nom => nom && window.FIGURES && window.FIGURES[nom] ? `<div class="fig">${window.FIGURES[nom]}</div>` : "";

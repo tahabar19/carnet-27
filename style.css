@@ -183,4 +183,14 @@ h2 .meta{font-weight:400}
 .choix-c{display:flex;gap:8px;align-items:baseline;border:1px solid var(--ligne);border-radius:8px;padding:8px 10px;margin:5px 0;overflow-x:auto}.choix-c>span{flex:1;overflow-wrap:anywhere}.choix-c small{white-space:nowrap;font-weight:600}
 .choix-c.bon{border-color:var(--vert);background:var(--vert-clair,#e6f4ec)}.choix-c.bon small{color:var(--vert)}.choix-c.mauvais{border-color:var(--rouge);background:var(--rouge-clair)}.choix-c.mauvais small{color:var(--rouge)}
 .pourquoi{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--fond)}#corr.rates [data-etat=juste]{display:none}#corr:not(.rates) .tout-juste{display:none}
+/* ---- Refaire ses erreurs : ce qui était juste est grisé ---- */
+.choix-matiere .pastille{align-self:flex-start}.pied.deux{flex-wrap:wrap}.pied.deux .pastille{white-space:nowrap}.pied.deux .btn{flex:1 1 100%;text-align:center}
+.note-info.refaire{margin-bottom:10px}.qcarte,.exo,.exo-rappel{scroll-margin-top:130px}
+.qcarte.figee{background:#eff1f4;color:var(--doux)}.figee .qcontexte{background:none;border-color:#c2c7d0}.figee .fig,.figee .tdoc-boite{opacity:.6;filter:grayscale(1)}
+.figee .choix-t,.figee .choix-t:hover{background:none;border-color:var(--ligne);cursor:default}.figee .choix-t.pris{background:#dde1e8;border-color:#b9c0cc;color:var(--texte)}
+.ligne-q.figee{opacity:.6}.ligne-q.figee .choix{display:grid;place-items:center;background:none}.ligne-q.figee .choix.pris{background:var(--doux);border-color:var(--doux)}
+.sauts.erreurs{flex:1 1 200px;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.sauts.erreurs .btn{flex:none;min-width:46px;padding:6px 8px;text-align:center}.sauts.erreurs .btn.fait{background:var(--bleu);border-color:var(--bleu);color:#fff}
+@media(min-width:861px){.refaire+.epreuve .feuille{top:126px;max-height:calc(100vh - 140px)}}
+@media(max-width:860px){.sauts.erreurs{flex-basis:100%;scrollbar-width:none}.qcarte,.exo,.exo-rappel{scroll-margin-top:96px}}
 @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpis .carte{padding:12px}.kpis .note{font-size:1.25em}.chapitres{grid-template-columns:minmax(0,1fr)}}

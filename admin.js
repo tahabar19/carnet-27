@@ -9,6 +9,18 @@ const toutesT = () => (donnees || []);
 const estOuvert = id => etatAcces(acces, id, passages(toutesT(), id)) === "ouvert";
 const prenom = echap(ELEVE.nom.split(" ")[0]);
 const titreCourt = c => c.titre.split(" — ")[0];
+/* Erreurs refaites (« erreursDe », voir bilanErreurs dans commun.js) : montrées avec les copies et comptées dans le temps de travail,
+   mais jamais dans les notes, les tests faits ni la carte des notions. */
+const copiesT = () => toutesT().filter(testDe).sort((a, b) => b.debut - a.debut);
+const derniereCopie = id => toutesT().filter(t => t.concours === id && t.termine).sort((a, b) => b.debut - a.debut)[0];
+const nomCopie = t => echap(titreCourt(testDe(t))) + (t.erreursDe ? ` <span class="pastille">erreurs refaites</span>` : "");
+const nbQuestions = t => t.erreursDe ? (t.questions || []).length : questionsDuMode(testDe(t), t.mode).reduce((s, m) => s + m.a - m.de + 1, 0);
+const lettre = (t, q) => LETTRES.includes(t.reponses[q]) ? t.reponses[q] : "";
+const justesSur = t => (n => `${n.justes}/${n.total} justes`)(compteJustes(noter(t)));
+function pastilleErreurs(c) {
+  const d = derniereCopie(c.id), b = d && bilanErreurs(c, d, toutesT().filter(t => t.erreursDe === c.id && t.termine));
+  return b && b.n ? ` <span class="pastille">erreurs corrigées : ${b.corrigees}/${b.total}</span>` : "";
+}
 
 async function api(chemin, corps) {
   if (window.API_DISTANTE) return window.API_DISTANTE(chemin, corps);  // version téléphone (projet séparé)
@@ -154,13 +166,15 @@ function animerCourbes(parM) {
 // ---------- détail d'une copie ----------
 function pageResultat(id) {
   const t = toutesT().find(x => x.id === id); if (!t) { location.hash = "#/"; return; }
-  const c = concoursParId(t.concours), r = noter(t), a = analyseJournal(t);
+  const c = testDe(t), r = noter(t), a = analyseJournal(t), refait = !!t.erreursDe;
+  const origine = refait ? toutesT().find(x => x.concours === t.erreursDe && x.debut === t.copie) : null;  // la copie où il a fait ces erreurs
+  const refaites = refait ? [] : toutesT().filter(x => x.erreursDe === t.concours && x.copie === t.debut).sort((x, y) => x.debut - y.debut);
   const compte = type => t.journal.filter(e => e.type === type).length;
   const pauses = compte("inactif");
   const lignes = questionsDuMode(c, t.mode).flatMap(m => Array.from({ length: m.a - m.de + 1 }, (_, i) => {
-    const q = m.de + i, bonne = c.reponses[q - 1], rep = t.reponses[q] || "", etatQ = !rep ? "vide" : rep === bonne ? "juste" : "faux";
-    return { q, m: m.nom, bonne, rep, etatQ, p: pts(c, q), premier: a[q] ? a[q].premier : null, ch: a[q] ? a[q].changements : 0, drap: t.drapeaux.includes(q), has: auHasard(t, q) };
-  }));
+    const q = m.de + i, bonne = c.reponses[q - 1], rep = lettre(t, q), etatQ = !rep ? "vide" : rep === bonne ? "juste" : "faux";
+    return { q, m: m.nom, bonne, rep, etatQ, p: pts(c, q), premier: a[q] ? a[q].premier : null, ch: a[q] ? a[q].changements : 0, drap: t.drapeaux.includes(q), has: auHasard(t, q), avant: origine ? lettre(origine, q) : "" };
+  })).filter(l => !refait || (t.questions || []).includes(l.q));
   const chances = lignes.filter(l => l.has && l.etatQ === "juste").length, devines = lignes.filter(l => l.has).length;
   const attr = l => `class="${l.etatQ}" data-etat="${l.etatQ}" data-ch="${l.ch}" data-dr="${l.drap ? 1 : 0}" data-has="${l.has ? 1 : 0}"`;
   const correction = l => {
@@ -171,25 +185,26 @@ function pageResultat(id) {
       ${l.rep && l.rep !== l.bonne ? `<div>Sa réponse : ${choix(l.rep)}</div>` : ""}<div>Bonne réponse : ${choix(l.bonne)}</div><div class="meta">${texteQ(q.e || "")}</div></td></tr>`;
   };
   vue.innerHTML = `<p><a href="#/">← Tableau de bord</a></p>
-  <h1>${echap(ELEVE.nom)} — ${echap(c.titre)}</h1>
-  <p class="sous">${nomMode(t.mode)} · ${fmtDate(t.debut)} · <b>travail réel ${fmtDuree(tempsReel(t))}</b> · chrono ${fmtDuree(t.actifS)} sur ${fmtDuree(t.dureeS)}${pauses ? ` · ${pauses} période(s) d'inactivité` : ""} · <b>${txtSorties(t)}</b>${t.termine ? "" : " · <b>pas encore terminée</b>"}</p>
+  <h1>${echap(ELEVE.nom)} — ${echap(c.titre)}${refait ? " · erreurs refaites" : ""}</h1>
+  <p class="sous">${refait ? `<a href="#/${origine ? `resultat/${origine.id}` : ""}">copie du ${fmtDate(t.copie)}</a>, erreurs refaites le` : `${nomMode(t.mode)} ·`} ${fmtDate(t.debut)} · <b>travail réel ${fmtDuree(tempsReel(t))}</b> · chrono ${fmtDuree(t.actifS)}${t.dureeS ? ` sur ${fmtDuree(t.dureeS)}` : ""}${pauses ? ` · ${pauses} période(s) d'inactivité` : ""} · <b>${txtSorties(t)}</b>${t.termine ? "" : " · <b>pas encore terminée</b>"}</p>
   <div class="carte"><div class="score-grand">${fr(r.sur20)} / 20</div>
-    <div class="meta">${r.matieres.length > 1 ? `soit ${fr(r.total)}/${r.totalSur} · ` : ""}barème ${echap(c.bareme)}</div>
+    <div class="meta">${refait ? `${justesSur(t)}, sur les questions qu'il avait ratées` : `${r.matieres.length > 1 ? `soit ${fr(r.total)}/${r.totalSur} · ` : ""}barème ${echap(c.bareme)}`}</div>
+    ${refaites.length ? `<p>Erreurs refaites : ${refaites.map(x => `<a href="#/resultat/${x.id}">${fmtDate(x.debut)}</a> (${x.termine ? justesSur(x) : "en cours"})`).join(" · ")}</p>` : ""}
     ${devines ? `<p><b>${devines} réponse(s) données au hasard</b>, dont ${chances} juste(s) par chance : elles comptent dans la note, mais pas dans son niveau.</p>` : ""}
-    ${t.mode === "complet" && c.eliminatoire ? (r.elimine ? `<p><span class="pastille ko">Éliminé</span> une matière est sous ${c.eliminatoire}/20</p>` : `<p><span class="pastille ok">Pas d'élimination</span></p>`) : ""}
+    ${t.mode === "complet" && c.eliminatoire && !refait ? (r.elimine ? `<p><span class="pastille ko">Éliminé</span> une matière est sous ${c.eliminatoire}/20</p>` : `<p><span class="pastille ok">Pas d'élimination</span></p>`) : ""}
     <div class="matieres">${r.matieres.map(m => `<div class="carte matiere"><div class="meta">${m.nom}</div><div class="note">${fr(m.sur20)}/20</div>
       <div class="meta">${m.justes} justes · ${m.faux} fausses · ${m.vides} vides</div>
       <div class="barre-prog"><span style="width:${m.sur20 * 5}%;background:${m.elimine ? "var(--rouge)" : "var(--vert)"}"></span></div></div>`).join("")}</div>
   </div>
-  ${c.questions ? `${bilanTypes([t]).length ? `<h2>Par type de question (cette épreuve)</h2>${tableauTypes(bilanTypes([t]))}` : ""}
+  ${c.questions && !refait ? `${bilanTypes([t]).length ? `<h2>Par type de question (cette épreuve)</h2>${tableauTypes(bilanTypes([t]))}` : ""}
   <h2>Bilan par chapitre (cette épreuve)</h2>
   <p class="sous">Les chapitres les plus faibles sont en haut.</p>
   ${tableauChapitres(bilanChapitres([t]), false)}` : ""}
   <h2>Correction question par question</h2>
   <div class="filtres" id="filtres">${["toutes", "fausses", "vides", "au hasard", "changées", "à revoir"].map((f, i) => `<button class="btn${i ? "" : " on"}" data-f="${f}">${f}</button>`).join("")}</div>
-  <div class="scroll"><table><thead><tr><th>Q</th><th>Matière</th><th>Sa réponse</th><th>Bonne</th><th>Points</th><th>1re réponse à</th><th>Changements</th></tr></thead>
+  <div class="scroll"><table><thead><tr><th>Q</th><th>Matière</th><th>${refait ? "Cette fois" : "Sa réponse"}</th><th>Bonne</th><th>${refait ? "La 1re fois" : "Points"}</th><th>1re réponse à</th><th>Changements</th></tr></thead>
   <tbody id="corps">${lignes.map(l => `<tr ${attr(l)}>
-    <td>Q${l.q}${l.drap ? " ⚑" : ""}</td><td>${l.m}</td><td class="r">${l.rep || "—"}${l.has ? ` <span class="pastille att">au hasard</span>` : ""}</td><td><b>${l.bonne}</b></td><td>${l.etatQ === "juste" ? fr(l.p) : 0}/${fr(l.p)}</td>
+    <td>Q${l.q}${l.drap ? " ⚑" : ""}</td><td>${l.m}</td><td class="r">${l.rep || "—"}${l.has ? ` <span class="pastille att">au hasard</span>` : ""}</td><td><b>${l.bonne}</b></td><td>${refait ? `${l.avant || "—"}${l.rep && l.rep === l.avant ? ` <span class="pastille ko">même erreur</span>` : ""}` : `${l.etatQ === "juste" ? fr(l.p) : 0}/${fr(l.p)}`}</td>
     <td>${l.premier === null ? "—" : fmtChrono(l.premier)}</td><td>${l.ch || ""}</td></tr>${c.questions ? correction(l) : ""}`).join("")}</tbody></table></div>
   <h2>Journal de l'épreuve</h2>
   <div class="journal">${echap(texteJournal(t))}</div>`;
@@ -206,7 +221,7 @@ function pageResultat(id) {
 }
 
 // ---------- indicateurs ----------
-function indicateurs(ts) {
+function indicateurs(ts, copies) {  // ts : les tests ; copies : les tests et les erreurs refaites
   const finies = ts.filter(t => t.termine).sort((a, b) => a.debut - b.debut);
   let justes = 0, vues = 0, vides = 0, hasard = 0, chance = 0, versFaux = 0, versJuste = 0, sorties = 0;
   for (const t of finies) {
@@ -225,9 +240,9 @@ function indicateurs(ts) {
     }
   }
   let dehors = 0; for (const t of ts) { const s = sortiesDe(t); sorties += s.n; dehors += s.dehorsS; }
-  const temps = ts.reduce((s, t) => s + tempsReel(t), 0), parQuestion = vues > vides ? finies.reduce((s, t) => s + tempsReel(t), 0) / (vues - vides) : 0, chronoTot = ts.reduce((s, t) => s + (t.actifS || 0), 0);
+  const temps = copies.reduce((s, t) => s + tempsReel(t), 0), parQuestion = vues > vides ? finies.reduce((s, t) => s + tempsReel(t), 0) / (vues - vides) : 0, chronoTot = copies.reduce((s, t) => s + (t.actifS || 0), 0);
   const parJour = {};
-  for (const t of ts) parJour[jourDe(t.debut)] = (parJour[jourDe(t.debut)] || 0) + tempsReel(t);
+  for (const t of copies) parJour[jourDe(t.debut)] = (parJour[jourDe(t.debut)] || 0) + tempsReel(t);
   const jours = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return jourDe(d.getTime()); });
   const parM = Object.fromEntries(MATIERES.map(m => [m, []])), faits = new Set(), rendues = new Set();
   for (const t of finies) { const c = concoursParId(t.concours);
@@ -236,7 +251,7 @@ function indicateurs(ts) {
     if (testFait(c, finies)) faits.add(c.id);
   }
   return { finies, justes, vues, vides, hasard, chance, versFaux, versJuste, sorties, dehors, temps, parQuestion, chronoTot, parJour, jours, parM, faits,
-    dernierT: ts.length ? Math.max(...ts.map(t => t.maj || t.debut)) : null, joursActifs: jours.filter(j => parJour[j] > 60).length };
+    dernierT: copies.length ? Math.max(...copies.map(t => t.maj || t.debut)) : null, joursActifs: jours.filter(j => parJour[j] > 60).length };
 }
 
 // ---------- ce que l'élève voit ----------
@@ -245,21 +260,20 @@ const ETATS = { ouvert: ["ouvert", "ok"], grise: ["grisé", ""], retire: ["retir
 let messageAcces = "", envoiAcces = null, accesARenvoyer = false;
 function panneauAcces() {
   const et = c => etatAcces(acces, c.id, passages(toutesT(), c.id));
-  const dernier = c => toutesT().filter(t => t.concours === c.id && t.termine).sort((a, b) => b.debut - a.debut)[0];
   return `<h2>Ce que ${prenom} voit</h2>
   <p class="sous">Même ordre et mêmes numéros que sur son site ; le thème, en gris, n'est visible qu'ici.
-  L'œil ouvre ou grise un test. Dès qu'il rend sa copie, le test se grise tout seul : clique sur l'œil pour qu'il puisse le refaire. Sous chaque test rendu, tu choisis s'il voit ses erreurs et les bonnes réponses. « Retirer » l'enlève complètement de son affichage. <span id="statutAcces" role="status">${echap(messageAcces)}</span></p>
+  L'œil ouvre ou grise un test. Dès qu'il rend sa copie, le test se grise tout seul : clique sur l'œil pour qu'il puisse le refaire. Sous chaque test rendu, tu choisis s'il refait ses erreurs, ou s'il voit ses erreurs et les bonnes réponses. « Retirer » l'enlève complètement de son affichage. <span id="statutAcces" role="status">${echap(messageAcces)}</span></p>
   <div class="chapitres">${rubriques().map(([, titre, l], i) => { const ids = l.map(c => c.id).join(","), nb = e => l.filter(c => et(c) === e).length;
     return `<div class="carte acces"><h3>${titre} <span class="meta">${nb("ouvert")} ouvert(s) · ${nb("grise")} grisé(s) · ${nb("retire")} retiré(s)</span></h3>
     <div class="tous">${[["ouvert", "tout ouvrir"], ["grise", "tout griser"], ["retire", "tout retirer"]].map(([v, t]) => `<button class="lien" data-cle="g${i}${v}" data-ids="${ids}" data-vers="${v}">${t}</button>`).join(" · ")}</div>
     ${l.map(c => { const e = et(c), nom = nomTest(c), t = c.titre.split(" — ")[0], theme = c.titre.slice(t.length + 3), detail = [t === nom || c.diag || c.id === "blanc-00" ? "" : t, theme].filter(Boolean).join(" — ");
       return `<div class="ligne-acces ${e}"><button class="oeil" data-cle="o${c.id}" data-ids="${c.id}" data-vers="${e === "ouvert" ? "grise" : "ouvert"}" aria-label="${e === "ouvert" ? "Griser" : "Ouvrir"} ${echap(titreEleve(c))}" title="${e === "ouvert" ? "Griser" : "Ouvrir"}">${OEIL(e !== "ouvert")}</button>
-        <div class="nom"><b>${echap(nom)}</b>${(d => d ? ` <span class="pastille ok">passé ${passages(toutesT(), c.id)} fois · ${fr(noter(d).sur20)}/20</span>` : "")(dernier(c))}${detail ? `<div class="meta">${echap(detail)}</div>` : ""}</div><span class="pastille ${ETATS[e][1]}">${ETATS[e][0]}</span>
-        <button class="lien" data-cle="r${c.id}" data-ids="${c.id}" data-vers="${e === "retire" ? "grise" : "retire"}" aria-label="${e === "retire" ? "Remettre" : "Retirer"} ${echap(titreEleve(c))}">${e === "retire" ? "remettre" : "retirer"}</button></div>${dernier(c) ? choixCorrection(c, e) : ""}`; }).join("")}</div>`; }).join("")}</div>`;
+        <div class="nom"><b>${echap(nom)}</b>${(d => d ? ` <span class="pastille ok">passé ${passages(toutesT(), c.id)} fois · ${fr(noter(d).sur20)}/20</span>${pastilleErreurs(c)}` : "")(derniereCopie(c.id))}${detail ? `<div class="meta">${echap(detail)}</div>` : ""}</div><span class="pastille ${ETATS[e][1]}">${ETATS[e][0]}</span>
+        <button class="lien" data-cle="r${c.id}" data-ids="${c.id}" data-vers="${e === "retire" ? "grise" : "retire"}" aria-label="${e === "retire" ? "Remettre" : "Retirer"} ${echap(titreEleve(c))}">${e === "retire" ? "remettre" : "retirer"}</button></div>${derniereCopie(c.id) ? choixCorrection(c, e) : ""}`; }).join("")}</div>`; }).join("")}</div>`;
 }
 function choixCorrection(c, e) {
   const v = correctionDe(acces, c.id);
-  return `<div class="ligne-corr" role="group" aria-label="Correction affichée pour ${echap(titreEleve(c))}"><span class="meta">Il voit :</span>${[["", "seulement sa note"], ["erreurs", "ses erreurs"], ["corrige", "ses erreurs + bonnes réponses"]].map(([x, t]) =>
+  return `<div class="ligne-corr" role="group" aria-label="Après le test : ${echap(titreEleve(c))}"><span class="meta">Il peut :</span>${[["", "voir seulement sa note"], ["refaire", "refaire ses erreurs"], ["erreurs", "voir ses erreurs"], ["corrige", "voir ses erreurs + bonnes réponses"]].map(([x, t]) =>
     `<button class="btn${v === x ? " on" : ""}" aria-pressed="${v === x}" data-cle="c${c.id}${x}" data-corr="${c.id}" data-vers="${x}">${t}</button>`).join("")}${v && e !== "grise" ? `<span class="meta">${e === "ouvert" ? "caché tant que le test est ouvert" : "caché : test retiré"}</span>` : ""}</div>`;
 }
 const peindreAcces = () => { const z = $("#acces"); if (z) z.innerHTML = panneauAcces(); };
@@ -293,7 +307,7 @@ async function enregistrerAcces() {
 // ---------- tableau de bord ----------
 function pageTableau() {
   const ts = toutesT().filter(t => concoursParId(t.concours)).sort((a, b) => b.debut - a.debut);
-  const k = indicateurs(ts), vues = questionsVues(k.finies), bn = bilanNotions(vues);
+  const copies = copiesT(), k = indicateurs(ts, copies), vues = questionsVues(k.finies), bn = bilanNotions(vues);
   const nb = f => bn.notions.filter(FILTRES[f]).length, testees = bn.notions.length - nb("pas encore testées");
   const maxJour = Math.max(1, ...k.jours.map(j => k.parJour[j] || 0));
   const derniere = k.finies[k.finies.length - 1], ouvertes = window.CONCOURS.filter(c => estOuvert(c.id));
@@ -334,11 +348,11 @@ function pageTableau() {
   <div class="carte jours">${k.jours.map(j => { const s = k.parJour[j] || 0; return `<div class="jour" title="${j} : ${fmtDuree(s)}">
     <div class="col"><span style="height:${Math.round(s / maxJour * 100)}%"></span></div><div class="meta">${j.slice(8)}/${j.slice(5, 7)}</div><div class="meta">${s ? Math.round(s / 60) + " min" : ""}</div></div>`; }).join("")}</div>
   <h2>Toutes les épreuves</h2>
-  ${ts.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Épreuve</th><th>Travail réel</th><th>Chrono</th><th>Sorties</th><th>Note</th><th>Par matière</th><th></th></tr></thead><tbody>
-  ${ts.map(t => { const c = concoursParId(t.concours), r = t.termine ? noter(t) : null;
-    return `<tr><td class="fixe">${fmtDate(t.debut)}${t.appareils ? `<div class="meta">${echap(t.appareils.join(", "))}</div>` : ""}</td><td class="fixe">${echap(titreCourt(c))}${t.mode === "complet" ? "" : ` <span class="meta">${nomMode(t.mode)}</span>`}</td><td class="fixe"><b>${fmtDuree(tempsReel(t))}</b></td><td class="fixe">${fmtDuree(t.actifS)}</td><td class="fixe">${(s => s.n ? `<b>${s.n}</b> <span class="meta">${fmtDuree(s.dehorsS)} dehors</span>` : "0")(sortiesDe(t))}</td>
+  ${copies.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Épreuve</th><th>Travail réel</th><th>Chrono</th><th>Sorties</th><th>Note</th><th>Par matière</th><th></th></tr></thead><tbody>
+  ${copies.map(t => { const r = t.termine ? noter(t) : null;
+    return `<tr><td class="fixe">${fmtDate(t.debut)}${t.appareils ? `<div class="meta">${echap(t.appareils.join(", "))}</div>` : ""}</td><td class="fixe">${nomCopie(t)}${t.mode === "complet" ? "" : ` <span class="meta">${nomMode(t.mode)}</span>`}</td><td class="fixe"><b>${fmtDuree(tempsReel(t))}</b></td><td class="fixe">${fmtDuree(t.actifS)}</td><td class="fixe">${(s => s.n ? `<b>${s.n}</b> <span class="meta">${fmtDuree(s.dehorsS)} dehors</span>` : "0")(sortiesDe(t))}</td>
     <td class="fixe">${r ? `<b>${fr(r.sur20)}/20</b>${r.elimine ? ' <span class="pastille ko">éliminé</span>' : ""}` : `<span class="pastille att">en cours (${Object.keys(t.reponses).length} rép.)</span>`}</td>
-    <td class="meta">${r && r.matieres.length > 1 ? r.matieres.map(m => `${m.nom} ${fr(m.sur20)}`).join(" · ") : ""}</td>
+    <td class="meta">${r && t.erreursDe ? justesSur(t) : r && r.matieres.length > 1 ? r.matieres.map(m => `${m.nom} ${fr(m.sur20)}`).join(" · ") : ""}</td>
     <td class="fixe"><a href="#/resultat/${t.id}">détails</a> · <button class="lien" data-suppr="${t.id}">supprimer</button></td></tr>`; }).join("")}</tbody></table></div>`
   : `<div class="carte vide-etat">Aucune épreuve pour l'instant.</div>`}
   <div id="acces">${panneauAcces()}</div>`;
@@ -382,18 +396,18 @@ function presence(t) {
 const ilYA = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "il y a moins d'une minute" : m < 60 ? `il y a ${m} min` : "le " + fmtDate(ms); };
 let dernierDirect = "";
 function peindreDirect() {
-  const ts = toutesT().filter(t => concoursParId(t.concours)); let html, present = false;
+  const ts = toutesT().filter(testDe); let html, present = false;
   if (erreur) html = `<div class="direct"><span class="point"></span><div><b>Suivi en direct interrompu</b><div class="meta">${echap(erreur)}</div></div></div>`;
   else {
     const t = ts.filter(t => !t.termine).sort((a, b) => signaux[b.id].a - signaux[a.id].a)[0], p = t && presence(t);
     present = !!p && p !== "parti";
     if (present) {
-      const c = concoursParId(t.concours), n = questionsDuMode(c, t.mode).reduce((s, m) => s + m.a - m.de + 1, 0), titre = c.titre.split(" — ").slice(1).join(" — ");
-      html = `<div class="direct ${p}"><span class="point"></span><div><b>${prenom} est sur un test : ${echap(titreEleve(c))}</b>${t.appareil ? ` <span class="pastille ok">sur ${echap(t.appareil)}</span>` : ""}${titre ? ` <span class="meta">${echap(titre)}</span>` : ""}
+      const c = testDe(t), n = nbQuestions(t), titre = c.titre.split(" — ").slice(1).join(" — ");
+      html = `<div class="direct ${p}"><span class="point"></span><div><b>${prenom} ${t.erreursDe ? "refait ses erreurs" : "est sur un test"} : ${echap(titreEleve(c))}</b>${t.appareil ? ` <span class="pastille ok">sur ${echap(t.appareil)}</span>` : ""}${titre ? ` <span class="meta">${echap(titre)}</span>` : ""}
         <div class="meta">${p === "inactif" ? "page ouverte, mais ne fait rien depuis plus de 3 min · " : ""}${Object.keys(t.reponses).length}/${n} répondues · commencé le ${fmtDate(t.debut)} · travail réel ${fmtDuree(tempsReel(t))} · <b>${txtSorties(t)}</b></div></div><a class="btn" href="#/resultat/${t.id}">voir sa copie</a></div>`;
     } else {
       const d = ts.sort((a, b) => signaux[b.id].a - signaux[a.id].a)[0];
-      html = `<div class="direct"><span class="point"></span><div><b>${prenom} n'est pas sur un test</b><div class="meta">${d ? `Dernier : ${echap(titreEleve(concoursParId(d.concours)))}, ${d.termine ? "rendu" : "quitté sans rendre"} ${ilYA(signaux[d.id].a)} · ${txtSorties(d)}${d.appareil ? ` · sur ${echap(d.appareil)}` : ""}` : "Aucun test commencé pour l'instant."}</div></div></div>`;
+      html = `<div class="direct"><span class="point"></span><div><b>${prenom} n'est pas sur un test</b><div class="meta">${d ? `Dernier : ${echap(titreEleve(testDe(d)))}${d.erreursDe ? " (erreurs refaites)" : ""}, ${d.termine ? "rendu" : "quitté sans rendre"} ${ilYA(signaux[d.id].a)} · ${txtSorties(d)}${d.appareil ? ` · sur ${echap(d.appareil)}` : ""}` : "Aucun test commencé pour l'instant."}</div></div></div>`;
     }
   }
   document.title = (present ? "🟢 En test · " : "") + TITRE_PAGE;

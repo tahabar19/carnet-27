@@ -37,20 +37,19 @@
   const NOMS_ETAT = { ouvert: "Ouvert", grise: "Grisé", retire: "Retiré" };
   window.panneauAcces = function () {
     const rs = rubriques(), [, titre, liste] = rs[rub] || rs[0], n = c => passages(toutesT(), c.id), et = c => etatAcces(acces, c.id, n(c));
-    const dernier = c => toutesT().filter(t => t.concours === c.id && t.termine).sort((a, b) => b.debut - a.debut)[0];
     const nb = e => liste.filter(c => et(c) === e).length;
     const bouton = (attrs, lib, choisi, cle, cl = "") => `<button class="${cl}" data-cle="${cle}" aria-pressed="${choisi}"${choisi ? "" : " " + attrs}>${lib}</button>`;
     const ligne = c => {
-      const e = et(c), d = dernier(c), v = correctionDe(acces, c.id), t0 = c.titre.split(" — ")[0], theme = c.titre.slice(t0.length + 3);
+      const e = et(c), d = derniereCopie(c.id), v = correctionDe(acces, c.id), t0 = c.titre.split(" — ")[0], theme = c.titre.slice(t0.length + 3);
       const detail = [t0 === nomTest(c) || c.diag || c.id === "blanc-00" ? "" : t0, theme].filter(Boolean).join(" — ");
       return `<div class="test-tel ${e}">
-        <div class="haut"><div class="nom"><b>${echap(nomTest(c))}</b>${detail ? `<div class="meta">${echap(detail)}</div>` : ""}</div>
+        <div class="haut"><div class="nom"><b>${echap(nomTest(c))}</b>${detail ? `<div class="meta">${echap(detail)}</div>` : ""}${pastilleErreurs(c)}</div>
           ${d ? `<span class="pastille ok">passé ${n(c)}× · ${fr(noter(d).sur20)}</span>` : ""}</div>
         <div class="seg trois" role="group" aria-label="Accès de ${prenom} à ${echap(titreEleve(c))}">
           ${["ouvert", "grise", "retire"].map(x => bouton(`data-ids="${c.id}" data-vers="${x}"`, NOMS_ETAT[x], e === x, `a${c.id}${x}`, x)).join("")}</div>
-        ${d && e !== "retire" ? `<div class="corr-tel"><span class="meta">Il voit</span><div class="seg" role="group" aria-label="Correction de ${echap(titreEleve(c))}">
-          ${[["", "sa note"], ["erreurs", "ses erreurs"], ["corrige", "+ réponses"]].map(([x, lib]) => bouton(`data-corr="${c.id}" data-vers="${x}"`, lib, v === x, `c${c.id}${x}`)).join("")}</div></div>
-          ${v && e === "ouvert" ? `<div class="meta petit">La correction reste cachée tant que le test est ouvert.</div>` : ""}` : ""}
+        ${d && e !== "retire" ? `<div class="corr-tel"><span class="meta">Il peut</span><div class="seg quatre" role="group" aria-label="Après le test : ${echap(titreEleve(c))}">
+          ${[["", "voir sa note"], ["refaire", "refaire ses erreurs"], ["erreurs", "voir ses erreurs"], ["corrige", "voir les réponses"]].map(([x, lib]) => bouton(`data-corr="${c.id}" data-vers="${x}"`, lib, v === x, `c${c.id}${x}`)).join("")}</div></div>
+          ${v && e === "ouvert" ? `<div class="meta petit">Caché tant que le test est ouvert.</div>` : ""}` : ""}
       </div>`;
     };
     return `<h2>Ce que ${prenom} voit</h2>
@@ -64,12 +63,12 @@
 
   // ---------- copies : une carte courte par épreuve ----------
   const carteCopie = t => {
-    const c = concoursParId(t.concours), r = t.termine ? noter(t) : null, s = sortiesDe(t), app = t.appareils || (t.appareil ? [t.appareil] : []);
+    const r = t.termine ? noter(t) : null, s = sortiesDe(t), app = t.appareils || (t.appareil ? [t.appareil] : []);
     return `<div class="copie-tel">
-      <a class="corps" href="#/resultat/${t.id}"><div class="nom"><b>${echap(titreCourt(c))}</b>${t.mode === "complet" ? "" : ` <span class="meta">${nomMode(t.mode)}</span>`}
+      <a class="corps" href="#/resultat/${t.id}"><div class="nom"><b>${nomCopie(t)}</b>${t.mode === "complet" ? "" : ` <span class="meta">${nomMode(t.mode)}</span>`}
         <div class="meta">${fmtDate(t.debut)}${app.length ? " · " + echap(app.join(", ")) : ""}</div>
         <div class="meta">travail réel <b>${fmtDuree(tempsReel(t))}</b> · chrono ${fmtDuree(t.actifS)} · ${s.n ? `<b class="ko-txt">${s.n} sortie(s)</b> (${fmtDuree(s.dehorsS)} dehors)` : "0 sortie"}</div>
-        ${r && r.matieres.length > 1 ? `<div class="meta">${r.matieres.map(m => `${m.nom} ${fr(m.sur20)}`).join(" · ")}</div>` : ""}</div>
+        ${r && t.erreursDe ? `<div class="meta">${justesSur(t)}</div>` : r && r.matieres.length > 1 ? `<div class="meta">${r.matieres.map(m => `${m.nom} ${fr(m.sur20)}`).join(" · ")}</div>` : ""}</div>
         <div class="note-tel">${r ? `${fr(r.sur20)}<span>/20</span>${r.elimine ? '<div class="pastille ko">éliminé</div>' : ""}` : `<span class="pastille att">en cours</span>`}</div></a>
       <div class="pied-copie"><a href="#/resultat/${t.id}">voir la copie</a><button class="lien" data-suppr-tel="${t.id}">supprimer</button></div></div>`;
   };
@@ -94,7 +93,7 @@
       else if (nd.tagName === "H2") groupes.push({ h2: nd, noeuds: [] });
       else groupes[groupes.length - 1].noeuds.push(nd);
     }
-    const ts = toutesT().filter(t => concoursParId(t.concours)).sort((a, b) => b.debut - a.debut);
+    const ts = copiesT();
     const vide = `<div class="carte vide-etat">Aucune épreuve pour l'instant.</div>`;
     p.suivi.append(...groupes.shift().noeuds);  // titre, liens, chiffres
     p.suivi.insertAdjacentHTML("beforeend", `<h2>Dernières copies</h2>${ts.length ? `<div class="liste-copies">${ts.slice(0, 3).map(carteCopie).join("")}</div>

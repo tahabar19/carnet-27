@@ -12,6 +12,7 @@ const vue = $("#vue");
 const fr = x => String(x).replace(".", ",");  // 12.5 → 12,5
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const concoursParId = id => window.CONCOURS.find(c => c.id === id);
+const testDe = t => concoursParId(t.concours || t.erreursDe);  // « erreursDe » : copie où il refait ses erreurs (voir bilanErreurs)
 const echap = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // ---------- textes des questions : formules $…$, tableaux (lignes « | a | b »), figures, exercices ----------
 const FONCTIONS = ["ln", "log", "exp", "cos", "sin", "tan", "arg", "det", "max", "min", "Re", "Im"];
@@ -109,8 +110,16 @@ const rubriques = () => [...CHOIX.map(([id, lib]) => [id, lib, testsDe(id)]), ["
 const etatAcces = (acces, id, passages) => { const l = acces.ouverts || [];
   const permis = !passages || l.some(x => x.startsWith(id + "#") && +x.split("#")[1] >= passages);
   return l.includes(id) && permis ? "ouvert" : l.includes("!" + id) ? "retire" : "grise"; };
-// Correction affichée à l'élève pour un test rendu : « id=erreurs » (où il s'est trompé) ou « id=corrige » (avec les bonnes réponses).
-const correctionDe = (acces, id) => { const l = acces.ouverts || []; return l.includes(id + "=corrige") ? "corrige" : l.includes(id + "=erreurs") ? "erreurs" : ""; };
+// Ce que l'élève peut faire d'un test rendu : « id=refaire » (refaire ses erreurs), « id=erreurs » (voir où il s'est trompé) ou « id=corrige » (avec les bonnes réponses).
+const correctionDe = (acces, id) => ["corrige", "erreurs", "refaire"].find(x => (acces.ouverts || []).includes(id + "=" + x)) || "";
+/* Refaire ses erreurs : une copie à part, { erreursDe: le test, copie: l'heure de début de la copie rendue, questions: celles à refaire }.
+   Elle a sa propre note et ne change jamais celle du test. Une question réussie est grisée à son tour la fois suivante.
+   « copie » est la copie rendue, « refaites » les copies d'erreurs rendues de ce test. */
+function bilanErreurs(c, copie, refaites) {
+  const r = refaites.filter(x => x.copie === copie.debut), juste = (x, q) => (x.reponses || {})[q] === c.reponses[q - 1];
+  const erreurs = [...c.reponses].map((_, i) => i + 1).filter(q => !juste(copie, q)), restantes = erreurs.filter(q => !r.some(x => juste(x, q)));
+  return { total: erreurs.length, corrigees: erreurs.length - restantes.length, restantes, n: r.length };
+}
 const passages = (ts, id) => ts.filter(t => t.concours === id && t.termine).length;
 const numSerie = c => +c.id.slice(4);
 const choixDe = c => c.serie ? c.serie.toLowerCase() : "complet";
@@ -122,22 +131,23 @@ const dureeMode = (c, mode) => Math.round(c.dureeMin * questionsDuMode(c, mode).
 const testFait = (c, ts) => { const f = new Set(ts.filter(t => t.concours === c.id && t.termine).flatMap(t => questionsDuMode(c, t.mode).map(m => m.nom))); return c.matieres.every(m => f.has(m.nom)); };
 function pts(c, q) { return c.points ? c.points[q - 1] : 1; }
 function noter(t) {
-  const c = concoursParId(t.concours);
+  const c = testDe(t), refaites = t.erreursDe ? t.questions || [] : null;  // erreurs refaites : 1 point chacune, donc 3 justes sur 5 = 12/20
   const mats = questionsDuMode(c, t.mode).map(m => {
     let obtenu = 0, total = 0, justes = 0, faux = 0, vides = 0;
     for (let q = m.de; q <= m.a; q++) {
-      const p = pts(c, q); total += p;
+      if (refaites && !refaites.includes(q)) continue;
+      const p = refaites ? 1 : pts(c, q); total += p;
       const r = t.reponses[q];
       if (!r) vides++;
       else if (r === c.reponses[q - 1]) { justes++; obtenu += p; }
       else faux++;
     }
     const sur20 = Math.round((obtenu / total) * 20 * 100) / 100;
-    return { nom: m.nom, obtenu, total, sur20, justes, faux, vides, elimine: sur20 < c.eliminatoire };
-  });
+    return { nom: m.nom, obtenu, total, sur20, justes, faux, vides, elimine: !refaites && sur20 < c.eliminatoire };
+  }).filter(m => m.total);
   const totalSur = mats.length * 20;
-  const total = Math.round(mats.reduce((s, m) => s + m.sur20, 0) * 100) / 100;
-  return { matieres: mats, total, totalSur, sur20: Math.round((total / totalSur) * 20 * 100) / 100,
+  const total = Math.round(mats.reduce((s, m) => s + m.sur20, 0) * 100) / 100, n = compteJustes({ matieres: mats });
+  return { matieres: mats, total, totalSur, sur20: Math.round((refaites ? n.justes / n.total : total / totalSur) * 20 * 100) / 100,
            elimine: t.mode === "complet" && mats.some(m => m.elimine) };
 }
 const fmtDuree = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
@@ -145,7 +155,7 @@ const fmtDuree = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s /
 const fmtChrono = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
   return (h ? h + ":" : "") + String(m).padStart(2, "0") + ":" + String(x).padStart(2, "0"); };
 const fmtDate = ms => new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const nomMode = m => m === "complet" ? "Épreuve complète" : m === "PC" ? "Physique-Chimie seulement" : m + " seulement";
+const nomMode = m => m === "complet" ? "Épreuve complète" : m === "PC" ? "Physique-Chimie seulement" : echap(m) + " seulement";
 const tempsReel = t => t.travailS !== undefined ? t.travailS : (t.actifS || 0);  // travail réel (anciennes copies : chrono)
 /* Sortie : il change d'onglet, de fenêtre ou d'application, puis revient sur l'épreuve restée ouverte.
    Changer d'onglet donne deux événements (fenêtre puis page) : une seule sortie.

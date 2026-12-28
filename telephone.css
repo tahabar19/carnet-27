@@ -66,6 +66,9 @@ html.tel .aide { font-size: 13.5px; color: var(--doux); margin: 0 0 10px; line-h
 .seg button.retire[aria-pressed="true"] { background: var(--rouge); }
 .corr-tel { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
 .corr-tel .seg button { font-size: 13px; min-height: 36px; }
+.seg.quatre { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--ligne); }
+.seg.quatre button { border: 0; }
+.seg.quatre button[aria-pressed="false"] { background: var(--fond); }
 html.tel .meta.petit { font-size: 12px; margin-top: -4px; }
 .toast-tel:empty { display: none; }
 html.tel .toast-tel { position: fixed; left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 19; margin: 0;

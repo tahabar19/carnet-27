@@ -6,6 +6,7 @@ FICHIERS = ["donnees.js", "donnees-blancs.js", "notions.js", "commun.js", "admin
 PROPRES = ["telephone.js"]  # propres à ce projet, après admin.js
 for f in [*FICHIERS, "style.css"]: shutil.copy(SOURCE / f, ICI / f)
 v = lambda f: f"{f}?v={hashlib.md5((ICI / f).read_bytes()).hexdigest()[:8]}"
+VERSION = hashlib.md5("".join(v(f) for f in [*FICHIERS, *PROPRES, "style.css", "telephone.css", "config.js", "acces.js"]).encode()).hexdigest()[:8]  # lue par acces.js
 (ICI / "index.html").write_text(f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -34,7 +35,7 @@ body:not(.ouvert) .barre, body:not(.ouvert) #direct {{ display: none }}
 <input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
 <button class="btn principal">Entrer</button><div id="message" class="meta" role="status"></div></form></main>
 <script src="{v('config.js')}"></script>
-<script>window.FICHIERS = {[v(f) for f in FICHIERS + PROPRES]};</script>
+<script>window.VERSION = "{VERSION}"; window.FICHIERS = {[v(f) for f in FICHIERS + PROPRES]};</script>
 <script src="{v('acces.js')}"></script>
 </body>
 </html>
